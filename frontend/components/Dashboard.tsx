@@ -15,6 +15,7 @@ const LOOKBACK_MONTHS: Record<Lookback, number> = {
   "3M": 3,
   "6M": 6,
   "1Y": 12,
+  "2Y": 24,
 };
 
 function sinceDate(months: number): string {
@@ -29,7 +30,7 @@ interface Props {
 }
 
 export default function Dashboard({ ticker, availableTickers }: Props) {
-  const [lookback, setLookback] = useState<Lookback>("6M");
+  const [lookback, setLookback] = useState<Lookback>("2Y");
   const [prices, setPrices] = useState<Price[]>([]);
   const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +41,7 @@ export default function Dashboard({ ticker, availableTickers }: Props) {
   useEffect(() => {
     setLoading(true);
     setError(null);
-    Promise.all([getPrices(ticker, since), getPredictions(ticker)])
+    Promise.all([getPrices(ticker, since), getPredictions(ticker, since)])
       .then(([p, preds]) => {
         setPrices(p);
         setPredictions(preds);

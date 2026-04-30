@@ -21,26 +21,24 @@ interface Props {
 interface ChartPoint {
   date: string;
   close: number | null;
-  predicted: number | null;
-  pendingClose: number | null;   // last actual + pending prediction bridge
+  predicted: number | null;     // resolved predictions — connected line
+  pendingClose: number | null;  // last actual + pending prediction bridge
   pendingPred: number | null;
-  dotColor?: string;
+  pendingDot: number | null;    // single pending dot
 }
 
-const CustomDot = (props: {
+const PendingDot = (props: {
   cx?: number;
   cy?: number;
   payload?: ChartPoint;
 }) => {
   const { cx, cy, payload } = props;
-  if (cx == null || cy == null || payload?.predicted == null) return null;
-
-  const color = payload.dotColor ?? "#f97316";
+  if (cx == null || cy == null || payload?.pendingDot == null) return null;
   return (
     <g>
       <polygon
         points={`${cx},${cy - 7} ${cx + 6},${cy + 4} ${cx - 6},${cy + 4}`}
-        fill={color}
+        fill="#f97316"
         stroke="rgba(255,255,255,0.4)"
         strokeWidth={1}
         transform={`rotate(180 ${cx} ${cy})`}
@@ -77,14 +75,11 @@ export default function PriceChart({ prices, predictions }: Props) {
   // Build a date-keyed map of close prices
   const priceMap = new Map(prices.map((p) => [p.date, p.close]));
 
-  // Resolved predictions keyed by date
+  // Resolved predictions keyed by predicted_for_date
   const resolvedMap = new Map(
     predictions
       .filter((p) => p.actual_close != null)
-      .map((p) => [
-        p.predicted_for_date,
-        { value: p.predicted_close, correct: p.direction_correct },
-      ])
+      .map((p) => [p.predicted_for_date, p.predicted_close])
   );
 
   // Pending prediction (most recent one without actual)
@@ -109,16 +104,9 @@ export default function PriceChart({ prices, predictions }: Props) {
     const resolved = resolvedMap.get(date);
     const isPending = pending?.predicted_for_date === date;
 
-    let predicted: number | null = null;
-    let dotColor: string | undefined;
-
-    if (resolved) {
-      predicted = resolved.value;
-      dotColor = resolved.correct === 1 ? "#22c55e" : "#ef4444";
-    } else if (isPending) {
-      predicted = pending!.predicted_close;
-      dotColor = "#f97316";
-    }
+    // Resolved predictions form the connected line; pending shown only as a dot
+    const predicted = resolved ?? null;
+    const pendingDot = isPending ? pending!.predicted_close : null;
 
     // Bridge line: connect last actual close to the pending prediction
     const pendingClose =
@@ -126,7 +114,7 @@ export default function PriceChart({ prices, predictions }: Props) {
     const pendingPred =
       date === pending?.predicted_for_date ? pending.predicted_close : null;
 
-    return { date, close, predicted, pendingClose, pendingPred, dotColor };
+    return { date, close, predicted, pendingClose, pendingPred, pendingDot };
   });
 
   return (
@@ -174,16 +162,29 @@ export default function PriceChart({ prices, predictions }: Props) {
             connectNulls={false}
           />
 
-          {/* Prediction markers (resolved + pending) */}
+          {/* Resolved predictions — orange dashed connected line */}
           <Line
             type="monotone"
             dataKey="predicted"
             name="Predicted"
-            stroke="transparent"
-            dot={<CustomDot />}
-            activeDot={false}
-            legendType="diamond"
+            stroke="#f97316"
+            strokeWidth={1.5}
+            strokeDasharray="5 4"
+            dot={false}
+            activeDot={{ r: 3, fill: "#f97316" }}
+            legendType="line"
             connectNulls={false}
+          />
+
+          {/* Pending prediction — single diamond marker */}
+          <Line
+            type="monotone"
+            dataKey="pendingDot"
+            stroke="transparent"
+            dot={<PendingDot />}
+            activeDot={false}
+            legendType="none"
+            name=""
           />
 
           {/* Dashed bridge: last actual close → pending prediction */}
@@ -214,13 +215,7 @@ export default function PriceChart({ prices, predictions }: Props) {
 
       <div className="flex gap-4 mt-2 text-xs text-gray-500 justify-end">
         <span className="flex items-center gap-1">
-          <span className="inline-block w-3 h-3 rounded-full bg-green-500" /> Correct direction
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-3 h-3 rounded-full bg-red-500" /> Wrong direction
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block w-3 h-3 rounded-full bg-orange-400" /> Pending
+          <span className="inline-block w-6 h-0.5 bg-orange-400" /> Pending prediction
         </span>
       </div>
     </div>

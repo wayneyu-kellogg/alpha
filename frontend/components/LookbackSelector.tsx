@@ -1,8 +1,8 @@
 "use client";
 
-export type Lookback = "1M" | "3M" | "6M" | "1Y";
+export type Lookback = "1M" | "3M" | "6M" | "1Y" | "2Y";
 
-const OPTIONS: Lookback[] = ["1M", "3M", "6M", "1Y"];
+const OPTIONS: Lookback[] = ["1M", "3M", "6M", "1Y", "2Y"];
 
 interface Props {
   value: Lookback;

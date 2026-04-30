@@ -23,12 +23,16 @@ export async function getPrices(ticker: string, since: string): Promise<Price[]>
   }));
 }
 
-export async function getPredictions(ticker: string): Promise<Prediction[]> {
-  const { data, error } = await getSupabase()
+export async function getPredictions(ticker: string, since?: string): Promise<Prediction[]> {
+  let query = getSupabase()
     .from("predictions")
     .select("*")
     .eq("ticker", ticker)
     .order("predicted_for_date", { ascending: false });
+
+  if (since) query = query.gte("predicted_for_date", since);
+
+  const { data, error } = await query;
 
   if (error) throw new Error(error.message);
 
