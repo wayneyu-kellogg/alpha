@@ -1,0 +1,9 @@
+timesfm[torch]
+yfinance>=1.3.0
+pandas>=2.0
+pyarrow
+numpy
+huggingface_hub
+pytest
+supabase
+python-dotenv
